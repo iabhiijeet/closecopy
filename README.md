@@ -32,8 +32,8 @@ Data flow: the frontend calls the Express API; sources are processed asynchronou
 ```
 closecopy/
 ├── client/   # Next.js frontend (app router, landing page, workspace UI, browser tests)
-├── server/   # Express API, Prisma schema/migrations, Inngest functions, services
-└── vercel.json  # Vercel build config for the client
+│   └── vercel.json  # Vercel config when deploying the frontend on Vercel
+└── server/   # Express API, Prisma schema/migrations, Inngest functions, services
 ```
 
 Detailed frontend notes are in [`client/README.md`](client/README.md).

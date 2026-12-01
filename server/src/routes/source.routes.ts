@@ -10,7 +10,7 @@ import {
     listSources,
     reprocessSources,
     uploadPdf,
-} from "../controllers/source.controllers.js";
+} from "../controllers/source.controller.js";
 import { uploadSinglePdf } from "../middleware/upload.middleware.js";
 
 export const sourceRoutes = Router({ mergeParams: true });

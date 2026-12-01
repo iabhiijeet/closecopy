@@ -5,6 +5,21 @@ import { Prisma } from "../generated/prisma/client.js";
 import { AppError } from "../types/app-error.js";
 import { getZodFieldErrors } from "../utils/zod-error.js";
 
+function getMem0Status(error: unknown): number | null {
+    if (!error || typeof error !== "object") return null;
+    const e = error as { name?: unknown; errorCode?: unknown; message?: unknown };
+    if (e.name !== "MemoryError" && e.name !== "ValidationError" && e.name !== "AuthenticationError" && e.name !== "RateLimitError" && e.name !== "NotFoundError" && e.name !== "MemoryQuotaExceededError") return null;
+    if (typeof e.errorCode === "string") {
+        const m = /^HTTP_(\d{3})$/.exec(e.errorCode);
+        if (m) return Number(m[1]);
+    }
+    if (typeof e.message === "string") {
+        const m = e.message.match(/\b([45]\d{2})\b/);
+        if (m) return Number(m[1]);
+    }
+    return null;
+}
+
 export function errorHandler(
     error: unknown,
     _req: Request,
@@ -60,6 +75,13 @@ export function errorHandler(
         "body" in error
     ) {
         res.status(400).json({ error: "Invalid JSON body" });
+        return;
+    }
+
+    const mem0Status = getMem0Status(error);
+    if (mem0Status) {
+        const msg = error instanceof Error ? error.message : "Mem0 request failed";
+        res.status(mem0Status).json({ error: msg });
         return;
     }
 

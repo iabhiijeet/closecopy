@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: closecopy-postgres
+    environment:
+      POSTGRES_DB: closecopy
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - closecopy_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d closecopy"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  closecopy_pg_data:

@@ -34,7 +34,15 @@ app.use("/api/inngest", serve({ client: inngest, functions }));
 registerRoutes(app);
 
 app.get("/", (_req, res) => {
-    res.send("Hello World");
+    res.json({
+        name: "Closecopy API",
+        status: "ok",
+        version: "1.0.0",
+    });
+});
+
+app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
 });
 
 app.use((_req, res) => {

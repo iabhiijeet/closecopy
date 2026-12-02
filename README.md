@@ -31,9 +31,10 @@ Data flow: the frontend calls the Express API; sources are processed asynchronou
 
 ```
 closecopy/
-├── client/   # Next.js frontend (app router, landing page, workspace UI, browser tests)
-│   └── vercel.json  # Vercel config when deploying the frontend on Vercel
-└── server/   # Express API, Prisma schema/migrations, Inngest functions, services
+├── client/           # Next.js frontend (app router, landing page, workspace UI, browser tests)
+│   └── vercel.json   # Vercel config when deploying the frontend on Vercel
+├── server/           # Express API, Prisma schema/migrations, Inngest functions, services
+└── docker-compose.yml # Local PostgreSQL (pgvector) for development
 ```
 
 Detailed frontend notes are in [`client/README.md`](client/README.md).
@@ -41,38 +42,74 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
 ## Prerequisites
 
 - Node.js 20.9+ and npm.
-- PostgreSQL database (e.g. Neon). Use the **direct/unpooled** connection string; the Neon pooler enforces an empty `search_path` that breaks unqualified queries.
+- PostgreSQL database. Use the **direct/unpooled** connection string for hosted Postgres (e.g. Neon); the Neon pooler enforces an empty `search_path` that breaks unqualified queries.
 - Pinecone index with `1536` dimensions and cosine similarity.
-- API keys for OpenAI, Cloudinary, and — depending on the features you want — Firecrawl, Tavily, and Mem0.
-- Inngest event/signing keys for cloud jobs, or the Inngest dev server for local jobs.
+- OpenAI API key (chat + embeddings).
+- Cloudinary credentials for PDF uploads (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`).
+- Optional: Firecrawl (website import), Tavily (web search), Mem0 (user memories).
+- Inngest for background jobs: local dev server/Docker, or Inngest Cloud event/signing keys.
 
 ## Local development
 
-1. Install dependencies:
+1. **Install dependencies**
 
    ```bash
    (cd server && npm install)
    (cd client && npm install)
    ```
 
-2. Create environment files from the examples and fill in your values:
+2. **Create environment files**
 
    ```bash
    cp server/.env.example server/.env
    cp client/.env.example client/.env.local
    ```
 
-   Important server values:
+3. **Start local PostgreSQL (optional, via Docker)**
 
-   - `DATABASE_URL` — direct Postgres connection string.
-   - `BETTER_AUTH_SECRET` — generate with `openssl rand -base64 32`; `BETTER_AUTH_URL` is the API origin (default `http://localhost:8080`).
-   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — only needed for Google sign-in.
-   - `CLIENT_URL` — frontend origin allowed by CORS (default `http://localhost:3000`).
-   - `PINECONE_API_KEY`, `PINECONE_INDEX`, and cloud/region settings; the index must match the embedding dimensions.
-   - `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY` — cloud jobs. For local jobs, set `INNGEST_DEV=1` instead.
-   - `MEM0_API_KEY` is optional; memory endpoints return empty data without it.
+   ```bash
+   docker compose up -d
+   ```
 
-3. Apply the database schema:
+   This starts `pgvector/pgvector:pg16` on `localhost:5435` (`closecopy` / `postgres` / `postgres`). Set:
+
+   ```env
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5435/closecopy
+   ```
+
+   You can also use Neon or another Postgres; prefer a direct/unpooled connection string.
+
+4. **Configure server env (`server/.env`)**
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `DATABASE_URL` | Direct Postgres connection string |
+   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+   | `BETTER_AUTH_URL` | API origin, default `http://localhost:8080` |
+   | `CLIENT_URL` | Frontend origin for CORS, default `http://localhost:3000` |
+   | `OPENAI_API_KEY` | Chat + embeddings |
+   | `PINECONE_API_KEY`, `PINECONE_INDEX` | Vector index (1536 dims, cosine) |
+   | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | PDF uploads |
+   | `FIRECRAWL_API_KEY` | Website import (optional) |
+   | `TAVILY_API_KEY` | Web search in chat (optional) |
+   | `MEM0_API_KEY` | User memories (optional) |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (optional) |
+
+   **Inngest (background jobs)** — required for source processing and artifact generation:
+   - **Local Docker dev server (recommended for localhost):**
+     ```bash
+     docker run -d --name closecopy-inngest --add-host=host.docker.internal:host-gateway \
+       -p 8288:8288 -p 8289:8289 inngest/inngest \
+       inngest dev --no-discovery -u http://host.docker.internal:8080/api/inngest
+     ```
+     ```env
+     INNGEST_DEV=1
+     INNGEST_BASE_URL=http://127.0.0.1:8288
+     ```
+   - **Or Inngest CLI:** `npm run dev:jobs` with `INNGEST_DEV=1`.
+   - **Or Inngest Cloud:** set `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, and make `/api/inngest` publicly reachable for callbacks.
+
+5. **Apply database schema**
 
    ```bash
    cd server
@@ -80,20 +117,17 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
    npm run prisma:generate
    ```
 
-4. Start the services in separate terminals:
+6. **Start services**
 
    ```bash
    # API — http://localhost:8080
    cd server && npm run dev
 
-   # Background jobs — only when using INNGEST_DEV=1
-   cd server && npm run dev:jobs
-
    # Frontend — http://localhost:3000
    cd client && npm run dev
    ```
 
-   With Inngest cloud keys configured, no local job server is needed. If neither cloud keys nor the local worker are available, source and artifact processing requests fail with a prompt error and the UI offers retry controls.
+   If using local Inngest CLI instead of Docker, also run `cd server && npm run dev:jobs`.
 
 ## Useful scripts
 
@@ -123,21 +157,50 @@ Client (`cd client`):
 
 All `/api/workspaces/*` and `/api/memories/*` routes require a Better Auth session. Nested workspace routes are scoped to the authenticated user.
 
-| Base path | Endpoints |
-| --- | --- |
-| `/api/auth/*` | Better Auth handlers (email/password, Google, sessions) |
-| `/api/workspaces` | List, create, get, patch, delete workspaces |
-| `/api/workspaces/:workspaceId/sources` | List, create (text/Markdown), upload PDF, import website/YouTube, get, delete, bulk delete, reprocess |
-| `/api/workspaces/:workspaceId/chat` | `POST` streams an AI message (UI message stream) and returns `X-Conversation-Id` |
-| `/api/workspaces/:workspaceId/conversations` | List, create, delete conversations; get messages |
-| `/api/workspaces/:workspaceId/artifacts` | List, create, get, delete learning artifacts |
-| `/api/memories` | List, create, update, delete user memories |
-| `/api/inngest` | Inngest serve endpoint for the three background functions |
+| Base path | Method(s) | Description |
+| --- | --- | --- |
+| `/` | GET | API status JSON |
+| `/health` | GET | Health check |
+| `/api/auth/*` | ALL | Better Auth handlers (email/password, Google, sessions) |
+| `/api/workspaces` | GET, POST | List/create workspaces |
+| `/api/workspaces/:workspaceId` | GET, PATCH, DELETE | Get/update/delete workspace |
+| `/api/workspaces/:workspaceId/sources` | GET, POST | List sources; create TEXT/MARKDOWN source |
+| `/api/workspaces/:workspaceId/sources/upload` | POST | Upload PDF (`multipart/form-data`, field `file`) |
+| `/api/workspaces/:workspaceId/sources/import/website` | POST | Import website via Firecrawl |
+| `/api/workspaces/:workspaceId/sources/import/youtube` | POST | Import YouTube transcript |
+| `/api/workspaces/:workspaceId/sources/bulk-delete` | POST | Bulk delete sources |
+| `/api/workspaces/:workspaceId/sources/reprocess` | POST | Reprocess sources |
+| `/api/workspaces/:workspaceId/sources/:sourceId` | GET, DELETE | Get/delete source |
+| `/api/workspaces/:workspaceId/chat` | POST | Stream AI response (UI message stream); returns `X-Conversation-Id` |
+| `/api/workspaces/:workspaceId/conversations` | GET, POST | List/create conversations |
+| `/api/workspaces/:workspaceId/conversations/:conversationId/messages` | GET | Get conversation messages |
+| `/api/workspaces/:workspaceId/conversations/:conversationId` | DELETE | Delete conversation |
+| `/api/workspaces/:workspaceId/artifacts` | GET, POST | List/create learning artifacts |
+| `/api/workspaces/:workspaceId/artifacts/:artifactId` | GET, DELETE | Get/delete artifact |
+| `/api/memories` | GET, POST | List/create user memories |
+| `/api/memories/:memoryId` | PATCH, DELETE | Update/delete memory |
+| `/api/inngest` | GET/POST/PUT | Inngest serve endpoint |
 
-Background functions: `source/created` (extract → chunk → embed/index), `artifact/generate`, and `conversation/summarize`.
+Background functions: `source/created` (extract → chunk → embed/index), `artifact/generate`, `conversation/summarize`.
 
-## Production and deployment
+## Deployment notes
 
-`vercel.json` builds and serves the Next.js client from `client/`. Deploy the Express API separately and point the frontend at it with `NEXT_PUBLIC_API_URL`. Set `CLIENT_URL`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, and the server secrets in the respective deployment environments; keep CORS credentials enabled and register the deployed `/api/inngest` endpoint with Inngest.
+- **Frontend (Vercel)**: set Vercel Root Directory to `client/`. `client/vercel.json` contains the framework config. Set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SITE_URL`.
+- **Backend**: deploy `server/` separately (Node host/container). Run `npm run build` and `npm start`. Provide all required env vars and a direct `DATABASE_URL`.
+- **Inngest**: for cloud jobs, register the deployed `/api/inngest` endpoint and set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`. For local processing, Inngest must be able to reach the API.
+- **CORS/auth**: set `CLIENT_URL` and `BETTER_AUTH_URL` to deployed origins; keep credentials enabled.
 
-Run `npm run build` in `server` and `npm run build` in `client` to verify both packages compile.
+## Troubleshooting
+
+- **`tsx: command not found` / Prisma client missing**: run `npm install` in `server/`, then `npm run prisma:generate`.
+- **Sources stuck `PENDING`**: Inngest is not processing. For localhost use Docker/CLI Inngest with `INNGEST_DEV=1`; for cloud, ensure `/api/inngest` is publicly reachable and keys are valid.
+- **PDF upload fails with Cloudinary error**: verify `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+- **Neon DB errors with pooler**: use direct/unpooled connection string.
+- **401 on API routes**: expected without Better Auth session; sign in via client.
+
+## Verification
+
+```bash
+cd server && npm run typecheck && npm run build
+cd client && npm run build
+```

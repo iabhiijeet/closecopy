@@ -120,6 +120,8 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
    | `RAZORPAY_CURRENCY` | Checkout currency, default `INR` |
    | `RAZORPAY_*_AMOUNT_PAISE` | Optional monthly/yearly Plus/Pro order amounts |
 
+   The pricing page loads amounts from the public `GET /api/pricing` endpoint, so the displayed INR prices always match the running API's `RAZORPAY_*_AMOUNT_PAISE` values. Amounts are stored in the smallest unit (paise for INR).
+
    Set `NEXT_PUBLIC_RAZORPAY_KEY_ID` in `client/.env.local` to the Razorpay key ID (never the key secret). The client only receives the publishable key ID; signature verification and plan updates happen on the API.
 
    **Inngest (background jobs)** — required for source processing and artifact generation:

@@ -4,6 +4,7 @@ import {
     getPlanAmountPaise,
     getRazorpayClient,
     getRazorpayCredentials,
+    PLAN_PAYMENT_AMOUNTS_PAISE,
     RAZORPAY_CURRENCY,
 } from "../lib/razorpay.js";
 import { updateUserPlanById } from "../repository/user.repository.js";
@@ -38,6 +39,16 @@ function verifySignature(
         expectedBuffer.length === receivedBuffer.length &&
         timingSafeEqual(expectedBuffer, receivedBuffer)
     );
+}
+
+export function getPlanPricing() {
+    return {
+        currency: RAZORPAY_CURRENCY,
+        plans: {
+            PLUS: { ...PLAN_PAYMENT_AMOUNTS_PAISE.PLUS },
+            PRO: { ...PLAN_PAYMENT_AMOUNTS_PAISE.PRO },
+        },
+    };
 }
 
 export async function createPaymentOrder(

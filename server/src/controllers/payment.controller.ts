@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 
 import {
     createPaymentOrder,
+    getPlanPricing,
     verifyPlanPayment,
 } from "../services/payment.service.js";
 import { ValidationError } from "../types/app-error.js";
@@ -10,6 +11,10 @@ import {
     createOrderSchema,
     verifyPaymentSchema,
 } from "../validators/payment.validator.js";
+
+export function getPricing(_req: Request, res: Response) {
+    res.json(getPlanPricing());
+}
 
 export async function createOrder(req: Request, res: Response) {
     const parsed = createOrderSchema.safeParse(req.body);

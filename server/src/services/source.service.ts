@@ -1,5 +1,9 @@
 import type { Prisma } from "../generated/prisma/client.js";
-import { deleteCloudinaryAsset, uploadPdfToCloudinary } from "../lib/cloudinary.js";
+import {
+    deleteCloudinaryAsset,
+    getCloudinaryDownloadUrl,
+    uploadPdfToCloudinary,
+} from "../lib/cloudinary.js";
 import { scrapeWebsite } from "../lib/firecrawl.js";
 import { extractPdfFromBuffer } from "../lib/pdf.js";
 import { enqueueSourceProcessing } from "../lib/source-event.js";
@@ -12,7 +16,7 @@ import {
     updateSourceRecord,
     type SourceRecord,
 } from "../repository/source.repository.js";
-import { NotFoundError } from "../types/app-error.js";
+import { AppError, NotFoundError } from "../types/app-error.js";
 import { CreateSourceInput, ImportWebsiteInput, ImportYoutubeInput, ListSourcesQuery } from "../validators/source.validator.js";
 import {
     markSourceFailed,
@@ -99,6 +103,48 @@ export async function getSourceForWorkspace(
     }
 
     return source;
+}
+
+/**
+ * Resolves the original PDF for a source through Cloudinary's Admin API.
+ *
+ * The public `res.cloudinary.com` URL is blocked for PDFs on Cloudinary's free
+ * plan, so the browser cannot open it directly. This URL is short-lived and
+ * only generated after the caller has been authenticated and authorized for
+ * the workspace.
+ */
+export async function getSourceFileForWorkspace(
+    workspaceId: string,
+    sourceId: string,
+    userId: string,
+): Promise<{ url: string }> {
+    const source = await getSourceForWorkspace(workspaceId, sourceId, userId);
+
+    if (source.type !== "PDF") {
+        throw new NotFoundError("A downloadable file is not available");
+    }
+
+    const metadata = getSourceMetadata(source.metadata);
+    const publicId =
+        typeof metadata.publicId === "string" ? metadata.publicId : undefined;
+
+    if (!publicId) {
+        throw new NotFoundError("Source file is not available");
+    }
+
+    const url = getCloudinaryDownloadUrl(
+        publicId,
+        metadata.resourceType === "image" ? "image" : "raw",
+    );
+
+    if (!url) {
+        throw new AppError(
+            503,
+            "File delivery is not configured on the server. Add the Cloudinary credentials and try again.",
+        );
+    }
+
+    return { url };
 }
 
 export async function deleteSourceForWorkspace(

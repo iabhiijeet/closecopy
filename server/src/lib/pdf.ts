@@ -1,5 +1,5 @@
 import { extractText, getDocumentProxy } from "unpdf";
-import { getSignedCloudinaryDownloadUrl } from "./cloudinary.js";
+import { getCloudinaryDownloadUrl } from "./cloudinary.js";
 
 
 export type PdfExtractResult = {
@@ -56,29 +56,34 @@ export async function extractPdfFromCloudinary(input: {
     publicId?: string;
     resourceType?: "raw" | "image";
 }): Promise<PdfExtractResult> {
-    try {
-        const buffer = await downloadPdf(input.fileUrl);
-        return await extractPdfFromBuffer(buffer);
-    } catch (error) {
-        const isUnauthorized =
-            error instanceof Error && error.message.includes("(401)");
-
-        if (!isUnauthorized || !input.publicId) {
-            throw error;
-        }
-
-        const signedUrl = getSignedCloudinaryDownloadUrl(
+    if (input.publicId) {
+        const downloadUrl = getCloudinaryDownloadUrl(
             input.publicId,
             input.resourceType ?? "raw",
         );
 
-        if (!signedUrl) {
-            throw new Error(
-                "PDF download requires authentication. Add CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET to server/.env, or re-upload the PDF.",
-            );
-        }
+        if (downloadUrl) {
+            let buffer: ArrayBuffer | undefined;
 
-        const buffer = await downloadPdf(signedUrl);
-        return extractPdfFromBuffer(buffer);
+            try {
+                buffer = await downloadPdf(downloadUrl);
+            } catch (error) {
+                // Fall back to the stored URL when the Admin API request fails.
+                // Do not catch parsing errors here: a scanned or empty PDF
+                // should surface its real extraction error, not a download
+                // failure from the public URL.
+                console.error(
+                    "Failed to download PDF through the Cloudinary Admin API:",
+                    error,
+                );
+            }
+
+            if (buffer) {
+                return extractPdfFromBuffer(buffer);
+            }
+        }
     }
+
+    const buffer = await downloadPdf(input.fileUrl);
+    return extractPdfFromBuffer(buffer);
 }

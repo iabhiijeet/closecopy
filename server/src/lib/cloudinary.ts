@@ -32,9 +32,19 @@ function configureCloudinary() {
     });
 }
 
-export function getSignedCloudinaryDownloadUrl(
+/**
+ * Builds a short-lived Admin API download URL for an uploaded asset.
+ *
+ * Cloudinary blocks PDF delivery from `res.cloudinary.com` for free accounts
+ * until "Allow delivery of PDF and ZIP files" is enabled, and signed delivery
+ * URLs do not bypass that account-level restriction. The Admin API download
+ * endpoint still returns the original bytes, so the API can stream or redirect
+ * to it after checking that the requester owns the source.
+ */
+export function getCloudinaryDownloadUrl(
     publicId: string,
     resourceType: "raw" | "image" = "raw",
+    expiresInSeconds = 300,
 ) {
     if (!cloudName || !apiKey || !apiSecret) {
         return null;
@@ -42,11 +52,11 @@ export function getSignedCloudinaryDownloadUrl(
 
     configureCloudinary();
 
-    return cloudinary.url(publicId, {
+    return cloudinary.utils.private_download_url(publicId, "", {
         resource_type: resourceType,
         type: "upload",
-        sign_url: true,
-        secure: true,
+        expires_at: Math.floor(Date.now() / 1000) + expiresInSeconds,
+        attachment: false,
     });
 }
 

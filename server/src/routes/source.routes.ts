@@ -4,6 +4,7 @@ import {
     bulkDeleteSources,
     createSource,
     deleteSource,
+    downloadSourceFile,
     getSource,
     importWebsite,
     importYoutube,
@@ -26,5 +27,6 @@ sourceRoutes.get("/", asyncHandler(listSources));
 sourceRoutes.post("/", asyncHandler(createSource));
 sourceRoutes.post("/bulk-delete", asyncHandler(bulkDeleteSources));
 sourceRoutes.post("/reprocess", asyncHandler(reprocessSources));
+sourceRoutes.get("/:sourceId/file", asyncHandler(downloadSourceFile));
 sourceRoutes.get("/:sourceId", asyncHandler(getSource));
 sourceRoutes.delete("/:sourceId", asyncHandler(deleteSource));

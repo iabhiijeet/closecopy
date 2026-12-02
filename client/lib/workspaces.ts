@@ -70,6 +70,8 @@ export const workspaceApi = {
     apiFetch<void>(`${root}/${encodeURIComponent(id)}`, { method: "DELETE" }),
   sources: (id: string) =>
     apiFetch<Source[]>(`${root}/${encodeURIComponent(id)}/sources`),
+  sourceFileUrl: (id: string, sourceId: string) =>
+    `${apiBaseUrl}${root}/${encodeURIComponent(id)}/sources/${encodeURIComponent(sourceId)}/file`,
   addText: (id: string, input: { title: string; content: string }) =>
     apiFetch<Source>(`${root}/${encodeURIComponent(id)}/sources`, {
       method: "POST",

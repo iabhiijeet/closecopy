@@ -417,6 +417,13 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
   const selectedSource = sources.data?.find(
     (source) => source.id === selectedSourceId,
   );
+  // PDFs are served through the API so Cloudinary's PDF delivery restriction
+  // never blocks the browser. Other source types keep their original URL.
+  const selectedSourceHref = selectedSource
+    ? selectedSource.type === "PDF"
+      ? workspaceApi.sourceFileUrl(workspaceId, selectedSource.id)
+      : selectedSource.url || selectedSource.metadata?.fileUrl
+    : null;
   const selectedArtifact = artifacts.data?.find(
     (artifact) => artifact.id === selectedArtifactId,
   );
@@ -618,11 +625,9 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
                     {selectedSource.content}
                   </p>
                 )}
-                {(selectedSource.url || selectedSource.metadata?.fileUrl) && (
+                {selectedSourceHref && (
                   <a
-                    href={
-                      selectedSource.url || selectedSource.metadata?.fileUrl
-                    }
+                    href={selectedSourceHref}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-3 inline-block text-xs text-primary underline"

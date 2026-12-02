@@ -15,6 +15,7 @@ import {
     bulkDeleteSourcesForWorkspace,
     createTextOrMarkdownSource,
     deleteSourceForWorkspace,
+    getSourceFileForWorkspace,
     getSourceForWorkspace,
     importWebsiteSource,
     importYoutubeSource,
@@ -131,6 +132,18 @@ export async function createSource(req: Request, res: Response) {
         input,
     );
     res.status(201).json(source);
+}
+
+export async function downloadSourceFile(req: Request, res: Response) {
+    const { workspaceId, sourceId } = parseSourceParams(req.params);
+    const { url } = await getSourceFileForWorkspace(
+        workspaceId,
+        sourceId,
+        req.session.user.id,
+    );
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.redirect(302, url);
 }
 
 export async function deleteSource(req: Request, res: Response) {

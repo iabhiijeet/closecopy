@@ -2,17 +2,28 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { CHAT_MODEL } from "../lib/ai-config.js";
 import { enqueueArtifactGeneration } from "../lib/artifact-event.js";
 import {
+    getPlanLimits,
+    normalizePlan,
+    planLimitMessage,
+} from "../lib/plans.js";
+import {
     createArtifactRecord,
     deleteArtifactRecord,
-    deleteFailedArtifactsByWorkspaceIdAndType,
     findArtifactById,
     findArtifactByIdAndWorkspaceId,
     findArtifactByWorkspaceIdAndType,
     findArtifactsByWorkspaceId,
+    findFailedArtifactByWorkspaceIdAndType,
     updateArtifactRecord,
     type ArtifactRecord,
 } from "../repository/artifact.repository.js";
-import { ConflictError, NotFoundError } from "../types/app-error.js";
+import { findUserPlanById } from "../repository/user.repository.js";
+import { incrementWorkspaceArtifactCount } from "../repository/workspace.repository.js";
+import {
+    ConflictError,
+    NotFoundError,
+    PaymentRequiredError,
+} from "../types/app-error.js";
 import type { CreateArtifactInput } from "../validators/artifact.validator.js";
 import {
     gatherSourceContext,
@@ -81,7 +92,7 @@ export async function createArtifactForWorkspace(
     userId: string,
     input: CreateArtifactInput,
 ) {
-    await getWorkspaceByIdForUser(workspaceId, userId);
+    const workspace = await getWorkspaceByIdForUser(workspaceId, userId);
 
     const existing = await findArtifactByWorkspaceIdAndType(
         workspaceId,
@@ -90,24 +101,52 @@ export async function createArtifactForWorkspace(
 
     if (existing) {
         throw new ConflictError(
-            `${ARTIFACT_TITLES[input.type]} has already been created in this workspace. Delete it to create a new one.`,
+            `${ARTIFACT_TITLES[input.type]} has already been created in this workspace. You can't create it again.`,
         );
     }
 
-    // A failed generation is not a completed artifact. Clear the old failed
-    // records so retrying keeps one row per artifact type.
-    await deleteFailedArtifactsByWorkspaceIdAndType(workspaceId, input.type);
+    // Failed attempts can be retried without consuming another lifetime slot.
+    const failed = await findFailedArtifactByWorkspaceIdAndType(
+        workspaceId,
+        input.type,
+    );
+
+    const user = await findUserPlanById(userId);
+    const plan = normalizePlan(user?.plan);
+    const limits = getPlanLimits(plan);
+
+    if (workspace.artifactCount >= limits.artifactsPerWorkspace && !failed) {
+        throw new PaymentRequiredError(
+            planLimitMessage(plan, "artifact", limits.artifactsPerWorkspace),
+        );
+    }
 
     const context = await gatherSourceContext(workspaceId, input.sourceIds);
     const title = input.title?.trim() || ARTIFACT_TITLES[input.type];
 
-    const artifact = await createArtifactRecord({
-        workspaceId,
-        type: input.type,
-        title,
-        sourceIds: context.sourceIds,
-        status: "PENDING",
-    });
+    let artifact: ArtifactRecord;
+
+    if (failed) {
+        const metadata = getMetadata(failed.metadata);
+        delete metadata.error;
+
+        artifact = await updateArtifactRecord(failed.id, {
+            title,
+            sourceIds: context.sourceIds,
+            status: "PENDING",
+            metadata: metadata as Prisma.InputJsonValue,
+        });
+    } else {
+        artifact = await createArtifactRecord({
+            workspaceId,
+            type: input.type,
+            title,
+            sourceIds: context.sourceIds,
+            status: "PENDING",
+        });
+
+        await incrementWorkspaceArtifactCount(workspaceId);
+    }
 
     try {
         await enqueueArtifactGeneration({ artifactId: artifact.id });

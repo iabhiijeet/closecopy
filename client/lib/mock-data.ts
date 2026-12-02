@@ -290,9 +290,9 @@ export const pricing = [
     yearly: 0,
     description: "For your next curious rabbit hole.",
     limits: [
+      "2 workspaces",
+      "3 artifacts per workspace",
       "10 sources per workspace",
-      "50 chat messages / month",
-      "5 artifacts / month",
     ],
     features: [
       "All 8 artifact types",
@@ -302,40 +302,40 @@ export const pricing = [
     cta: "Start for free",
   },
   {
-    name: "Pro",
+    name: "Plus",
     monthly: 19,
     yearly: 15,
     description: "For turning knowledge into your best work.",
     limits: [
+      "10 workspaces",
+      "50 artifacts per workspace",
       "200 sources per workspace",
-      "2,000 chat messages / month",
-      "100 artifacts / month",
     ],
     features: [
       "Everything in Free",
+      "Workspace deletion",
       "Larger files & longer sources",
+      "Priority generation",
+    ],
+    cta: "Get started with Plus",
+  },
+  {
+    name: "Pro",
+    monthly: 39,
+    yearly: 31,
+    description: "For your most ambitious research projects.",
+    limits: [
+      "30 workspaces",
+      "150+ artifacts per workspace",
+      "500 sources per workspace",
+    ],
+    features: [
+      "Everything in Plus",
+      "Highest workspace & artifact limits",
       "All export formats",
       "Priority generation",
     ],
     cta: "Get started with Pro",
-  },
-  {
-    name: "Team",
-    monthly: 39,
-    yearly: 31,
-    description: "For ideas that are better together.",
-    limits: [
-      "500 sources per workspace",
-      "5,000 chat messages / member",
-      "300 artifacts / member / month",
-    ],
-    features: [
-      "Everything in Pro",
-      "Shared team workspaces",
-      "Member & access controls",
-      "Centralized billing",
-    ],
-    cta: "Explore Team",
   },
 ];
 export const faqs = [

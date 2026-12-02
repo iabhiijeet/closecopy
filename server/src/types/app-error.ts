@@ -31,6 +31,20 @@ export class UnauthorizedError extends AppError {
     }
 }
 
+export class PaymentRequiredError extends AppError {
+    constructor(message = "Payment required") {
+        super(402, message);
+        this.name = "PaymentRequiredError";
+    }
+}
+
+export class ForbiddenError extends AppError {
+    constructor(message = "Forbidden") {
+        super(403, message);
+        this.name = "ForbiddenError";
+    }
+}
+
 export class ConflictError extends AppError {
     constructor(message = "Conflict") {
         super(409, message);

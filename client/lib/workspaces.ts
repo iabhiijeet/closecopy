@@ -6,6 +6,7 @@ export type Workspace = {
   description: string | null;
   icon: string | null;
   defaultModel: string;
+  artifactCount: number;
   createdAt: string;
   updatedAt: string;
 };

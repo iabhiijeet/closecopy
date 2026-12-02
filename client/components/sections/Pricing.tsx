@@ -16,9 +16,12 @@ import {
 import { toast } from "sonner";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Reveal from "@/components/landing/Reveal";
+import { RazorpayCheckoutButton } from "@/components/payment/RazorpayCheckoutButton";
 import { pricing } from "@/lib/mock-data";
+type BillingPeriod = "monthly" | "yearly";
+const currencySymbol = "₹";
 export default function Pricing() {
-  const [billing, setBilling] = useState("monthly");
+  const [billing, setBilling] = useState<BillingPeriod>("monthly");
   const reduce = useReducedMotion();
   return (
     <section id="pricing" className="section-space">
@@ -38,7 +41,7 @@ export default function Pricing() {
           <ToggleGroup
             value={[billing]}
             onValueChange={(v) => {
-              if (v[0]) setBilling(v[0]);
+              if (v[0] === "monthly" || v[0] === "yearly") setBilling(v[0]);
             }}
             className="relative rounded-full border border-border bg-card p-1 gap-0"
             aria-label="Billing period"
@@ -95,7 +98,7 @@ export default function Pricing() {
                   </p>
                   <div className="flex items-end gap-1 mt-6 mb-2">
                     <span className="text-4xl font-medium tracking-tight">
-                      $
+                      {currencySymbol}
                     </span>
                     <AnimatePresence mode="wait">
                       <motion.span
@@ -109,17 +112,14 @@ export default function Pricing() {
                       </motion.span>
                     </AnimatePresence>
                     <span className="text-[10px] text-muted-foreground ml-1 mb-1.5">
-                      / {i === 2 ? "member / " : ""}month
+                      / month
                     </span>
                   </div>
                   <p className="text-[9px] text-muted-foreground min-h-5">
                     {p.monthly === 0
                       ? "Free, for as long as you need."
                       : billing === "yearly"
-                        ? "$" +
-                          p.yearly * 12 +
-                          (i === 2 ? " per member" : "") +
-                          " billed annually"
+                        ? currencySymbol + p.yearly * 12 + " billed annually"
                         : "Billed monthly"}
                   </p>
                   <Separator className="my-6" />
@@ -146,8 +146,8 @@ export default function Pricing() {
                           </TooltipTrigger>
                           <TooltipContent>
                             {n === 0
-                              ? "Illustrative source limit per workspace. Local demo uploads do not count toward a plan."
-                              : "Illustrative monthly allowance. No usage is metered in this demo."}
+                              ? "Source limits are illustrative in this demo."
+                              : "Enforced by the API for signed-in accounts."}
                           </TooltipContent>
                         </Tooltip>
                       </li>
@@ -165,34 +165,44 @@ export default function Pricing() {
                       </li>
                     ))}
                   </ul>
-                  <Button
-                    onClick={() => {
-                      toast.info(
-                        p.name +
-                          " is an illustrative plan. Explore the free demo below.",
-                      );
-                      document.getElementById("playground")?.scrollIntoView({
-                        behavior: reduce ? "instant" : "smooth",
-                      });
-                    }}
-                    className={
-                      "w-full mt-auto h-10 text-xs " +
-                      (i === 1
-                        ? "gradient-button"
-                        : "bg-secondary text-foreground border border-border hover:bg-accent")
-                    }
-                  >
-                    {p.cta}
-                    <ArrowUpRight className="size-3.5" />
-                  </Button>
+                  {p.monthly === 0 ? (
+                    <Button
+                      onClick={() => {
+                        toast.info(
+                          "The Free plan is available when you create an account.",
+                        );
+                        document.getElementById("playground")?.scrollIntoView({
+                          behavior: reduce ? "instant" : "smooth",
+                        });
+                      }}
+                      className="w-full mt-auto h-10 text-xs bg-secondary text-foreground border border-border hover:bg-accent"
+                    >
+                      {p.cta}
+                      <ArrowUpRight className="size-3.5" />
+                    </Button>
+                  ) : (
+                    <RazorpayCheckoutButton
+                      plan={p.name === "Plus" ? "PLUS" : "PRO"}
+                      billing={billing}
+                      className={
+                        "w-full mt-auto h-10 text-xs " +
+                        (i === 1
+                          ? "gradient-button"
+                          : "bg-secondary text-foreground border border-border hover:bg-accent")
+                      }
+                    >
+                      {p.cta}
+                      <ArrowUpRight className="size-3.5" />
+                    </RazorpayCheckoutButton>
+                  )}
                 </Card>
               </div>
             </Reveal>
           ))}
         </div>
         <p className="mt-6 text-center text-[9px] text-muted-foreground">
-          Illustrative pricing · No payment or subscription is created in this
-          demo.
+          Amounts are in INR. Payments are processed securely by Razorpay in
+          test mode. A successful payment upgrades your plan.
         </p>
       </div>
     </section>

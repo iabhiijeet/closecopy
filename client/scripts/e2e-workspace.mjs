@@ -48,6 +48,15 @@ async function waitForRecord(path, predicate, timeout = 120_000) {
   throw new Error(`Processing did not finish within ${timeout / 1000} seconds`);
 }
 
+async function setPlan(plan) {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
+  try {
+    await pool.query('UPDATE "user" SET plan = $1 WHERE email = $2', [plan, email]);
+  } finally {
+    await pool.end();
+  }
+}
+
 try {
   const registered = await step("Register through the frontend", async () => {
     await page.goto(`${base}/register`);
@@ -59,6 +68,12 @@ try {
     await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
   });
   if (!registered) throw new Error("Registration failed; dependent live tests could not continue.");
+
+  await step("Enable paid-plan features for the test account", async () => {
+    await setPlan("PLUS");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  });
 
   await step("Create a workspace with an icon", async () => {
     await page.getByRole("button", { name: "New workspace", exact: true }).click();
@@ -178,7 +193,7 @@ try {
         await expect(page.getByText(artifact.title, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
         const card = page.getByRole("listitem").filter({ has: page.getByText(artifact.title, { exact: true }) });
         await card.getByRole("button", { name: "Open artifact" }).click();
-        await expect(page.getByRole("dialog").getByRole("heading", { name: artifact.title })).toBeVisible();
+        await expect(page.getByRole("dialog").getByRole("heading", { name: artifact.title, exact: true })).toBeVisible();
         if (type === "QUIZ") { await page.getByRole("dialog").getByRole("button").filter({ hasText: artifact.content.questions[0].options[0] }).first().click(); await expect(page.getByText(/1 of .* answered/)).toBeVisible(); }
         if (type === "MINDMAP") await expect(page.getByRole("img", { name: /Mind map showing/ })).toBeVisible();
         const download = page.waitForEvent("download");

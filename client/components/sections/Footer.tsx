@@ -143,7 +143,7 @@ export default function Footer() {
               className="h-auto p-0 text-[9px] text-muted-foreground"
               onClick={() =>
                 toast.info(
-                  "A frontend demonstration with illustrative plans and sample content. No account or contract is created.",
+                  "Plans are billed in INR through Razorpay test mode. Sample content and the homepage playground remain illustrative.",
                 )
               }
             >

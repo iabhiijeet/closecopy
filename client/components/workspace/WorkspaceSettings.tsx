@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Settings2 } from "lucide-react";
@@ -16,6 +17,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ConfirmAction } from "@/components/workspace/ConfirmAction";
+import { useSession } from "@/lib/auth";
+import { isPaidPlan } from "@/lib/plans";
 import { workspaceApi, type Workspace } from "@/lib/workspaces";
 
 export function WorkspaceSettings({ workspace }: { workspace: Workspace }) {
@@ -26,6 +29,8 @@ export function WorkspaceSettings({ workspace }: { workspace: Workspace }) {
   const [model, setModel] = useState(workspace.defaultModel || "gpt-4o-mini");
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { data: session } = useSession();
+  const canDeleteWorkspace = isPaidPlan(session?.user.plan);
   const save = useMutation({
     mutationFn: () =>
       workspaceApi.update(workspace.id, {
@@ -111,17 +116,29 @@ export function WorkspaceSettings({ workspace }: { workspace: Workspace }) {
                 {save.error.message}
               </p>
             )}
-            <div className="flex items-center justify-between border-t border-border pt-4">
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => {
-                  setOpen(false);
-                  setDeleting(true);
-                }}
-              >
-                Delete workspace
-              </Button>
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+              {canDeleteWorkspace ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => {
+                    setOpen(false);
+                    setDeleting(true);
+                  }}
+                >
+                  Delete workspace
+                </Button>
+              ) : (
+                <p className="max-w-56 text-xs leading-relaxed text-muted-foreground">
+                  Deleting workspaces is available on paid plans.{" "}
+                  <Link
+                    href="/#pricing"
+                    className="font-medium text-primary underline"
+                  >
+                    View pricing
+                  </Link>
+                </p>
+              )}
               <Button type="submit" disabled={save.isPending || !title.trim()}>
                 {save.isPending ? "Saving…" : "Save changes"}
               </Button>
@@ -129,15 +146,17 @@ export function WorkspaceSettings({ workspace }: { workspace: Workspace }) {
           </form>
         </DialogContent>
       </Dialog>
-      <ConfirmAction
-        open={deleting}
-        onOpenChange={setDeleting}
-        title="Delete this workspace?"
-        description="Its sources, conversations and artifacts will be permanently deleted."
-        pending={remove.isPending}
-        error={remove.error?.message}
-        onConfirm={() => remove.mutate()}
-      />
+      {canDeleteWorkspace && (
+        <ConfirmAction
+          open={deleting}
+          onOpenChange={setDeleting}
+          title="Delete this workspace?"
+          description="Its sources, conversations and artifacts will be permanently deleted."
+          pending={remove.isPending}
+          error={remove.error?.message}
+          onConfirm={() => remove.mutate()}
+        />
+      )}
     </>
   );
 }

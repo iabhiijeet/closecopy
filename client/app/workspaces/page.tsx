@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceHeader } from "@/components/workspace/WorkspaceHeader";
 import { useSession } from "@/lib/auth";
+import { getPlanLimits, normalizePlan, PLAN_LABELS } from "@/lib/plans";
 import { workspaceApi } from "@/lib/workspaces";
 
 const icons = [
@@ -66,6 +67,12 @@ export default function WorkspacesPage() {
       .includes(search.trim().toLowerCase()),
   );
   const firstName = session?.user.name?.trim().split(/\s+/)[0];
+  const plan = normalizePlan(session?.user.plan);
+  const planLabel = PLAN_LABELS[plan];
+  const planLimits = getPlanLimits(plan);
+  const canUpgrade = plan !== "PRO";
+  const workspaceLimitReached =
+    (workspaces?.length ?? 0) >= planLimits.workspaces;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,6 +111,12 @@ export default function WorkspacesPage() {
             </label>
             <Button
               onClick={() => setOpen(true)}
+              disabled={workspaceLimitReached}
+              title={
+                workspaceLimitReached
+                  ? `${planLabel} plan allows up to ${planLimits.workspaces} workspaces.${canUpgrade ? " Upgrade to create more." : " Contact us to increase your limit."}`
+                  : undefined
+              }
               className="h-11 gap-2 bg-[var(--primary-fill)] px-5 text-[var(--primary-fill-foreground)] hover:opacity-90"
             >
               <Plus className="size-4" /> New workspace
@@ -119,6 +132,25 @@ export default function WorkspacesPage() {
             Your workspaces{" "}
             <span className="font-normal">({workspaces?.length ?? 0})</span>
           </h2>
+          {workspaceLimitReached && (
+            <p className="mb-5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+              {planLabel} plan includes {planLimits.workspaces} workspace
+              {planLimits.workspaces === 1 ? "" : "s"}.{" "}
+              {canUpgrade ? (
+                <>
+                  <Link
+                    href="/#pricing"
+                    className="font-medium text-primary underline"
+                  >
+                    View pricing
+                  </Link>{" "}
+                  to create more.
+                </>
+              ) : (
+                "Contact us to increase your limit."
+              )}
+            </p>
+          )}
           {isPending && (
             <p className="py-12 text-sm text-muted-foreground">
               Loading workspaces…
@@ -143,7 +175,13 @@ export default function WorkspacesPage() {
               {!search && (
                 <button
                   onClick={() => setOpen(true)}
-                  className="group flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring"
+                  disabled={workspaceLimitReached}
+                  title={
+                    workspaceLimitReached
+                      ? `${planLabel} plan allows up to ${planLimits.workspaces} workspaces.${canUpgrade ? " Upgrade to create more." : " Contact us to increase your limit."}`
+                      : undefined
+                  }
+                  className="group flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0"
                 >
                   <span className="mb-5 flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary">
                     <FolderPlus className="size-5" />
@@ -250,6 +288,14 @@ export default function WorkspacesPage() {
             {create.error && (
               <p role="alert" className="text-xs text-destructive">
                 {create.error.message}
+                {canUpgrade && (
+                  <>
+                    {" "}
+                    <Link href="/#pricing" className="font-medium underline">
+                      View pricing
+                    </Link>
+                  </>
+                )}
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">

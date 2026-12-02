@@ -9,6 +9,7 @@ export const workspaceSelect = {
     description:true,
     icon:true,
     defaultModel:true,
+    artifactCount:true,
     createdAt:true,
     updatedAt:true
 } as const
@@ -19,8 +20,13 @@ export type typeWorkspace={
     description:string|null;
     icon:string|null;
     defaultModel:string;
+    artifactCount:number;
     createdAt:Date;
     updatedAt:Date;
+}
+
+export function countWorkspacesByUserId(userId: string) {
+    return prisma.workspace.count({ where: { userId } });
 }
 
 export function findWorkspaceByUser(userId: string){
@@ -55,6 +61,14 @@ export function updateWorkspace(workspaceId:string, data:updateWorkspaceSchema){
         data,
         select:workspaceSelect
     })
+}
+
+export function incrementWorkspaceArtifactCount(workspaceId: string) {
+    return prisma.workspace.update({
+        where: { id: workspaceId },
+        data: { artifactCount: { increment: 1 } },
+        select: { artifactCount: true },
+    });
 }
 
 export async function deleteWorkspace(workspaceId:string){

@@ -2,9 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import type { Plan } from "@/lib/plans";
 
 export type Session = {
-  user: { id: string; name: string; email: string; image?: string | null };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+    plan: Plan;
+  };
   session: { id: string; expiresAt: string };
 };
 

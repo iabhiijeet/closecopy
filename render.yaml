@@ -1,0 +1,87 @@
+# Render Blueprint for the Closecopy API.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# This deploys only the backend in `server/`. The frontend can stay on Vercel.
+# Values marked `sync: false` are secrets/prompts: Render asks for them when
+# you create the Blueprint, and stores them outside this file.
+
+services:
+  - type: web
+    name: closecopy-api
+    runtime: node
+    rootDir: server
+    plan: free
+    # Match your Neon region (the current database is in us-east-2 / Ohio).
+    region: ohio
+    buildCommand: npm ci --include=dev && npm run build && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+
+      # Database: Neon direct/unpooled host (do not use the "-pooler" host).
+      - key: DATABASE_URL
+        sync: false
+
+      # Auth
+      - key: BETTER_AUTH_SECRET
+        sync: false
+      - key: BETTER_AUTH_URL
+        value: https://closecopy-fggd.onrender.com
+      - key: CLIENT_URL
+        value: https://closecopy.abhijeetrao.tech
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+      # AI / retrieval
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX
+        value: closecopy
+      - key: PINECONE_CLOUD
+        value: aws
+      - key: PINECONE_REGION
+        value: us-east-1
+      - key: MEM0_API_KEY
+        sync: false
+
+      # Uploads and imports
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+
+      # Razorpay
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_CURRENCY
+        value: INR
+      - key: RAZORPAY_PLUS_AMOUNT_PAISE
+        value: "1900"
+      - key: RAZORPAY_PLUS_YEARLY_AMOUNT_PAISE
+        value: "18000"
+      - key: RAZORPAY_PRO_AMOUNT_PAISE
+        value: "3900"
+      - key: RAZORPAY_PRO_YEARLY_AMOUNT_PAISE
+        value: "37200"
+
+      # Inngest Cloud
+      - key: INNGEST_EVENT_KEY
+        sync: false
+      - key: INNGEST_SIGNING_KEY
+        sync: false

@@ -84,6 +84,7 @@ export function updateArtifactRecord(
     artifactId: string,
     data: {
         title?: string;
+        sourceIds?: string[];
         content?: Prisma.InputJsonValue;
         status?: ArtifactRecord["status"];
         metadata?: Prisma.InputJsonValue;
@@ -102,12 +103,14 @@ export async function deleteArtifactRecord(artifactId: string) {
     });
 }
 
-export function deleteFailedArtifactsByWorkspaceIdAndType(
+export function findFailedArtifactByWorkspaceIdAndType(
     workspaceId: string,
     type: ArtifactRecord["type"],
 ) {
-    return prisma.learningArtifact.deleteMany({
+    return prisma.learningArtifact.findFirst({
         where: { workspaceId, type, status: "FAILED" },
+        select: artifactSelect,
+        orderBy: { createdAt: "desc" },
     });
 }
 

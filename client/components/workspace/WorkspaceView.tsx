@@ -36,7 +36,9 @@ import { ArtifactContent } from "@/components/workspace/ArtifactContent";
 import { ConfirmAction } from "@/components/workspace/ConfirmAction";
 import { MarkdownContent } from "@/components/workspace/MarkdownContent";
 import { toast } from "sonner";
+import { useSession } from "@/lib/auth";
 import { artifactDocument, downloadArtifact } from "@/lib/artifact-document";
+import { getPlanLimits, normalizePlan, PLAN_LABELS } from "@/lib/plans";
 import { streamChat, workspaceApi, type ChatMessage } from "@/lib/workspaces";
 import {
   useWorkspaceUiStore,
@@ -103,6 +105,7 @@ const promptIdeas = [
 
 export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
   const activePanel = useWorkspaceUiStore((state) => state.activePanel);
   const setActivePanel = useWorkspaceUiStore((state) => state.setActivePanel);
   const [sourceMode, setSourceMode] = useState<"text" | "website" | "youtube">(
@@ -181,6 +184,12 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
       ?.filter((artifact) => artifact.status !== "FAILED")
       .map((artifact) => artifact.type) ?? [],
   );
+  const plan = normalizePlan(session?.user.plan);
+  const planLabel = PLAN_LABELS[plan];
+  const planLimits = getPlanLimits(plan);
+  const artifactLimitReached =
+    (workspace.data?.artifactCount ?? 0) >= planLimits.artifactsPerWorkspace;
+  const canUpgradePlan = plan !== "PRO";
   const addSource = useMutation({
     mutationFn: () =>
       sourceMode === "text"
@@ -232,6 +241,7 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["artifacts", workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
       setActivePanel("artifacts");
       toast.success("Artifact queued. It will appear in Studio when ready.");
     },
@@ -1038,21 +1048,46 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
                 {selectedSources.length === 1 ? "source" : "sources"}
               </p>
             )}
+            {artifactLimitReached && (
+              <p className="mt-3 rounded-lg border border-border bg-background px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                {planLabel} plan includes {planLimits.artifactsPerWorkspace}{" "}
+                artifacts per workspace.{" "}
+                {canUpgradePlan ? (
+                  <>
+                    <Link
+                      href="/#pricing"
+                      className="font-medium text-primary underline"
+                    >
+                      View pricing
+                    </Link>{" "}
+                    to create more.
+                  </>
+                ) : (
+                  "Contact us to increase your limit."
+                )}
+              </p>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-2">
               {artifactTools.map((tool) => {
                 const alreadyCreated = createdArtifactTypes.has(tool.type);
+                const limitBlocked = artifactLimitReached && !alreadyCreated;
 
                 return (
                   <button
                     key={tool.type}
                     type="button"
                     disabled={
-                      generate.isPending || !hasReadySources || alreadyCreated
+                      generate.isPending ||
+                      !hasReadySources ||
+                      alreadyCreated ||
+                      artifactLimitReached
                     }
                     title={
                       alreadyCreated
                         ? `${tool.label} has already been created in this workspace`
-                        : undefined
+                        : limitBlocked
+                          ? `${planLabel} plan allows up to ${planLimits.artifactsPerWorkspace} artifacts per workspace.${canUpgradePlan ? " Upgrade to create more." : " Contact us to increase your limit."}`
+                          : undefined
                     }
                     onClick={() => generate.mutate(tool.type)}
                     className="flex min-h-28 min-w-0 flex-col items-start rounded-xl border border-border bg-background p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0"
@@ -1062,7 +1097,11 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
                     </span>
                     <span className="text-xs font-semibold">{tool.label}</span>
                     <span className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
-                      {alreadyCreated ? "Already created" : tool.description}
+                      {alreadyCreated
+                        ? "Already created"
+                        : limitBlocked
+                          ? "Upgrade to create more"
+                          : tool.description}
                     </span>
                     {alreadyCreated && (
                       <span className="mt-2 rounded-md bg-citation px-2 py-0.5 text-[10px] text-citation-foreground">

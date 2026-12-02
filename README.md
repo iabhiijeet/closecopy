@@ -13,7 +13,29 @@ The app has a marketing homepage with an interactive demo (`/`) and the real aut
 - **Cited chat** — streaming AI answers over Pinecone-retrieved passages with numbered citations, saved conversation history, optional web search (Tavily), rolling conversation summaries and user memories (Mem0).
 - **Learning artifacts** — generate summaries, key takeaways, flashcards, quizzes, mind maps and reports from selected sources. Rendering and Markdown export are available in the UI.
 - **Auth** — email/password and Google sign-in via Better Auth with cookie sessions.
+- **Plans** — Free, Plus and Pro quotas for workspaces and artifacts, enforced by the API and reflected in the workspace UI.
 - **Local-first demo** — the homepage playground is a visual demo that uses bundled sample data and makes no API calls.
+
+## Plans and limits
+
+Every user has a `plan` field on the `user` record: `FREE`, `PLUS`, or `PRO`. New users default to `FREE`.
+
+| Plan | Workspaces per user | Artifacts per workspace | Workspace deletion |
+| --- | --- | --- | --- |
+| Free | 2 | 3 | No |
+| Plus | 10 | 50 | Yes |
+| Pro | 30 | 150 | Yes |
+
+- Each artifact type can be created only once per workspace. Duplicate creation returns `409`.
+- Artifact quotas are lifetime per workspace. Deleting an artifact does not reset the quota.
+- Requests beyond a plan limit return `402` with an upgrade message.
+- Workspace deletion is restricted to paid plans. Free users receive `403`.
+- Paid plans can be activated with Razorpay Standard Checkout from the pricing section. Successful signature verification updates `user.plan` to `PLUS` or `PRO`.
+- For local testing without checkout, you can still set the plan directly in the database:
+
+  ```bash
+  psql "$DATABASE_URL" -c "UPDATE \"user\" SET plan = 'PLUS' WHERE email = 'you@example.com';"
+  ```
 
 ## Architecture
 
@@ -23,7 +45,7 @@ The app has a marketing homepage with an interactive demo (`/`) and the real aut
 | API | Express 5, Better Auth, Zod validation |
 | Data | PostgreSQL via Prisma 7, Pinecone vectors |
 | Background jobs | Inngest (source processing, artifact generation, conversation summaries) |
-| Integrations | OpenAI (chat + embeddings), Cloudinary (PDF storage), Firecrawl, Tavily, Mem0 |
+| Integrations | OpenAI (chat + embeddings), Cloudinary (PDF storage), Firecrawl, Tavily, Mem0, Razorpay (checkout) |
 
 Data flow: the frontend calls the Express API; sources are processed asynchronously by Inngest into chunks and vectors; chat queries retrieve relevant chunks from Pinecone and stream an AI SDK message stream back to the client; artifacts are generated as background jobs and stored as structured JSON in Postgres.
 
@@ -94,6 +116,11 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
    | `TAVILY_API_KEY` | Web search in chat (optional) |
    | `MEM0_API_KEY` | User memories (optional) |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (optional) |
+   | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Server-side Razorpay credentials |
+   | `RAZORPAY_CURRENCY` | Checkout currency, default `INR` |
+   | `RAZORPAY_*_AMOUNT_PAISE` | Optional monthly/yearly Plus/Pro order amounts |
+
+   Set `NEXT_PUBLIC_RAZORPAY_KEY_ID` in `client/.env.local` to the Razorpay key ID (never the key secret). The client only receives the publishable key ID; signature verification and plan updates happen on the API.
 
    **Inngest (background jobs)** — required for source processing and artifact generation:
    - **Local Docker dev server (recommended for localhost):**
@@ -162,8 +189,10 @@ All `/api/workspaces/*` and `/api/memories/*` routes require a Better Auth sessi
 | `/` | GET | API status JSON |
 | `/health` | GET | Health check |
 | `/api/auth/*` | ALL | Better Auth handlers (email/password, Google, sessions) |
-| `/api/workspaces` | GET, POST | List/create workspaces |
-| `/api/workspaces/:workspaceId` | GET, PATCH, DELETE | Get/update/delete workspace |
+| `/api/create-order` | POST | Create a Razorpay order for a Plus/Pro plan |
+| `/api/verify-payment` | POST | Verify the Razorpay signature and activate the plan |
+| `/api/workspaces` | GET, POST | List/create workspaces (plan limit) |
+| `/api/workspaces/:workspaceId` | GET, PATCH, DELETE | Get/update workspace; delete requires a paid plan |
 | `/api/workspaces/:workspaceId/sources` | GET, POST | List sources; create TEXT/MARKDOWN source |
 | `/api/workspaces/:workspaceId/sources/upload` | POST | Upload PDF (`multipart/form-data`, field `file`) |
 | `/api/workspaces/:workspaceId/sources/import/website` | POST | Import website via Firecrawl |
@@ -175,7 +204,7 @@ All `/api/workspaces/*` and `/api/memories/*` routes require a Better Auth sessi
 | `/api/workspaces/:workspaceId/conversations` | GET, POST | List/create conversations |
 | `/api/workspaces/:workspaceId/conversations/:conversationId/messages` | GET | Get conversation messages |
 | `/api/workspaces/:workspaceId/conversations/:conversationId` | DELETE | Delete conversation |
-| `/api/workspaces/:workspaceId/artifacts` | GET, POST | List/create learning artifacts |
+| `/api/workspaces/:workspaceId/artifacts` | GET, POST | List/create learning artifacts (one per type, plan limit) |
 | `/api/workspaces/:workspaceId/artifacts/:artifactId` | GET, DELETE | Get/delete artifact |
 | `/api/memories` | GET, POST | List/create user memories |
 | `/api/memories/:memoryId` | PATCH, DELETE | Update/delete memory |
@@ -185,10 +214,11 @@ Background functions: `source/created` (extract → chunk → embed/index), `art
 
 ## Deployment notes
 
-- **Frontend (Vercel)**: set Vercel Root Directory to `client/`. `client/vercel.json` contains the framework config. Set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SITE_URL`.
-- **Backend**: deploy `server/` separately (Node host/container). Run `npm run build` and `npm start`. Provide all required env vars and a direct `DATABASE_URL`.
-- **Inngest**: for cloud jobs, register the deployed `/api/inngest` endpoint and set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`. For local processing, Inngest must be able to reach the API.
-- **CORS/auth**: set `CLIENT_URL` and `BETTER_AUTH_URL` to deployed origins; keep credentials enabled.
+- **Frontend (Vercel)**: set Vercel Root Directory to `client/`. `client/vercel.json` contains the framework config. Set `NEXT_PUBLIC_API_URL=https://closecopy-fggd.onrender.com` and `NEXT_PUBLIC_SITE_URL=https://closecopy.abhijeetrao.tech`.
+- **Backend (Render)**: this repo's `render.yaml` deploys `server/` as `closecopy-api`. The deployed API origin is `https://closecopy-fggd.onrender.com`. Set `BETTER_AUTH_URL=https://closecopy-fggd.onrender.com` and `CLIENT_URL=https://closecopy.abhijeetrao.tech`. Provide a direct Neon `DATABASE_URL`.
+- **Inngest**: for cloud jobs, register `https://closecopy-fggd.onrender.com/api/inngest` and set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`. For local processing, Inngest must be able to reach the API.
+- **Google OAuth**: add `https://closecopy-fggd.onrender.com/api/auth/callback/google` as an authorized redirect URI.
+- **CORS/auth**: set `CLIENT_URL=https://closecopy.abhijeetrao.tech` and `BETTER_AUTH_URL=https://closecopy-fggd.onrender.com`; keep credentials enabled. `CLIENT_URL` is the frontend origin, not the API URL.
 
 ## Troubleshooting
 

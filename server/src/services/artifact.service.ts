@@ -4,13 +4,15 @@ import { enqueueArtifactGeneration } from "../lib/artifact-event.js";
 import {
     createArtifactRecord,
     deleteArtifactRecord,
+    deleteFailedArtifactsByWorkspaceIdAndType,
     findArtifactById,
     findArtifactByIdAndWorkspaceId,
+    findArtifactByWorkspaceIdAndType,
     findArtifactsByWorkspaceId,
     updateArtifactRecord,
     type ArtifactRecord,
 } from "../repository/artifact.repository.js";
-import { NotFoundError } from "../types/app-error.js";
+import { ConflictError, NotFoundError } from "../types/app-error.js";
 import type { CreateArtifactInput } from "../validators/artifact.validator.js";
 import {
     gatherSourceContext,
@@ -80,6 +82,21 @@ export async function createArtifactForWorkspace(
     input: CreateArtifactInput,
 ) {
     await getWorkspaceByIdForUser(workspaceId, userId);
+
+    const existing = await findArtifactByWorkspaceIdAndType(
+        workspaceId,
+        input.type,
+    );
+
+    if (existing) {
+        throw new ConflictError(
+            `${ARTIFACT_TITLES[input.type]} has already been created in this workspace. Delete it to create a new one.`,
+        );
+    }
+
+    // A failed generation is not a completed artifact. Clear the old failed
+    // records so retrying keeps one row per artifact type.
+    await deleteFailedArtifactsByWorkspaceIdAndType(workspaceId, input.type);
 
     const context = await gatherSourceContext(workspaceId, input.sourceIds);
     const title = input.title?.trim() || ARTIFACT_TITLES[input.type];

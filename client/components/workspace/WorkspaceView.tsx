@@ -176,6 +176,11 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
         ? 5000
         : false,
   });
+  const createdArtifactTypes = new Set(
+    artifacts.data
+      ?.filter((artifact) => artifact.status !== "FAILED")
+      .map((artifact) => artifact.type) ?? [],
+  );
   const addSource = useMutation({
     mutationFn: () =>
       sourceMode === "text"
@@ -1034,23 +1039,39 @@ export function WorkspaceView({ workspaceId }: { workspaceId: string }) {
               </p>
             )}
             <div className="mt-4 grid grid-cols-2 gap-2">
-              {artifactTools.map((tool) => (
-                <button
-                  key={tool.type}
-                  type="button"
-                  disabled={generate.isPending || !hasReadySources}
-                  onClick={() => generate.mutate(tool.type)}
-                  className="flex min-h-28 min-w-0 flex-col items-start rounded-xl border border-border bg-background p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0"
-                >
-                  <span className="mb-3 flex size-8 items-center justify-center rounded-lg border border-border text-primary">
-                    <tool.icon className="size-4" />
-                  </span>
-                  <span className="text-xs font-semibold">{tool.label}</span>
-                  <span className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
-                    {tool.description}
-                  </span>
-                </button>
-              ))}
+              {artifactTools.map((tool) => {
+                const alreadyCreated = createdArtifactTypes.has(tool.type);
+
+                return (
+                  <button
+                    key={tool.type}
+                    type="button"
+                    disabled={
+                      generate.isPending || !hasReadySources || alreadyCreated
+                    }
+                    title={
+                      alreadyCreated
+                        ? `${tool.label} has already been created in this workspace`
+                        : undefined
+                    }
+                    onClick={() => generate.mutate(tool.type)}
+                    className="flex min-h-28 min-w-0 flex-col items-start rounded-xl border border-border bg-background p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0"
+                  >
+                    <span className="mb-3 flex size-8 items-center justify-center rounded-lg border border-border text-primary">
+                      <tool.icon className="size-4" />
+                    </span>
+                    <span className="text-xs font-semibold">{tool.label}</span>
+                    <span className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
+                      {alreadyCreated ? "Already created" : tool.description}
+                    </span>
+                    {alreadyCreated && (
+                      <span className="mt-2 rounded-md bg-citation px-2 py-0.5 text-[10px] text-citation-foreground">
+                        Created
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
             {generate.error && (
               <p role="alert" className="mt-3 text-xs text-destructive">

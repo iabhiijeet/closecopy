@@ -45,6 +45,27 @@ export function findArtifactByIdAndWorkspaceId(
     });
 }
 
+export function findArtifactByWorkspaceIdAndType(
+    workspaceId: string,
+    type: ArtifactRecord["type"],
+) {
+    return prisma.learningArtifact.findFirst({
+        where: {
+            workspaceId,
+            type,
+            status: {
+                in: [
+                    "PENDING",
+                    "PROCESSING",
+                    "READY",
+                ] as ArtifactRecord["status"][],
+            },
+        },
+        select: artifactSelect,
+        orderBy: { createdAt: "desc" },
+    });
+}
+
 export function createArtifactRecord(data: CreateArtifactData) {
     return prisma.learningArtifact.create({
         data: {
@@ -78,6 +99,15 @@ export function updateArtifactRecord(
 export async function deleteArtifactRecord(artifactId: string) {
     await prisma.learningArtifact.delete({
         where: { id: artifactId },
+    });
+}
+
+export function deleteFailedArtifactsByWorkspaceIdAndType(
+    workspaceId: string,
+    type: ArtifactRecord["type"],
+) {
+    return prisma.learningArtifact.deleteMany({
+        where: { workspaceId, type, status: "FAILED" },
     });
 }
 

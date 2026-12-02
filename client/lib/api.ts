@@ -1,6 +1,8 @@
-export const apiBaseUrl = (
-  process.env.NEXT_API_URL ?? "http://localhost:8080"
-).replace(/\/$/, "");
+// All API traffic goes through this Next.js origin; `next.config.ts` rewrites
+// `/api/*` to the backend. Same-origin requests keep Better Auth cookies
+// first-party, which is required for the OAuth state and session cookies to
+// survive Google's redirect.
+export const apiBaseUrl = "";
 
 export class ApiError extends Error {
   constructor(

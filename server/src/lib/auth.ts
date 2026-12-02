@@ -2,15 +2,26 @@ import "dotenv/config";
 import { betterAuth } from "better-auth";
 import { Pool } from "pg";
 
-const isProduction = process.env.NODE_ENV === "production";
+const clientUrl =
+    process.env.CLIENT_URL ??
+    process.env.BETTER_AUTH_URL ??
+    "http://localhost:3000";
 
 export const auth = betterAuth({
     database: new Pool({
         connectionString: process.env.DATABASE_URL,
     }),
-    baseURL: process.env.BETTER_AUTH_URL,
+    // The frontend proxies `/api/*` to this API, so the browser-facing auth
+    // origin is the frontend. Making it the base URL sends Google back through
+    // that proxy, where the state cookie is first-party and can be validated.
+    baseURL: clientUrl,
     secret: process.env.BETTER_AUTH_SECRET,
-    trustedOrigins: [process.env.CLIENT_URL ?? "http://localhost:3000"],
+    trustedOrigins: [clientUrl],
+    onAPIError: {
+        // Keep OAuth failures on the frontend instead of redirecting users to
+        // the API host (for example `/?error=state_mismatch` on Render).
+        errorURL: `${clientUrl}/login`,
+    },
     emailAndPassword: { enabled: true },
     user: {
         additionalFields: {
@@ -28,17 +39,4 @@ export const auth = betterAuth({
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
         },
     },
-    // The frontend (closecopy.abhijeetrao.tech) and API
-    // (closecopy-fggd.onrender.com) are different sites, so production
-    // session cookies must be SameSite=None; Secure to be sent cross-site.
-    // Local development keeps Better Auth's default Lax cookie.
-    advanced: isProduction
-        ? {
-              useSecureCookies: true,
-              defaultCookieAttributes: {
-                  sameSite: "none",
-                  secure: true,
-              },
-          }
-        : undefined,
-})
+});

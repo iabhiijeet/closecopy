@@ -127,7 +127,7 @@ export function RazorpayCheckoutButton({
         body: JSON.stringify({ plan, billing }),
       });
 
-      const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? order.key;
+      const key = process.env.NEXT_RAZORPAY_KEY_ID ?? order.key;
       if (!key || !window.Razorpay) {
         throw new Error("Razorpay Checkout is not configured");
       }

@@ -122,7 +122,7 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
 
    The pricing page loads amounts from the public `GET /api/pricing` endpoint, so the displayed INR prices always match the running API's `RAZORPAY_*_AMOUNT_PAISE` values. Amounts are stored in the smallest unit (paise for INR).
 
-   Set `NEXT_PUBLIC_RAZORPAY_KEY_ID` in `client/.env.local` to the Razorpay key ID (never the key secret). The client only receives the publishable key ID; signature verification and plan updates happen on the API.
+   Set `NEXT_RAZORPAY_KEY_ID` in `client/.env.local` to the Razorpay key ID (never the key secret). The client only receives the publishable key ID; signature verification and plan updates happen on the API.
 
    **Inngest (background jobs)** — required for source processing and artifact generation:
    - **Local Docker dev server (recommended for localhost):**
@@ -216,7 +216,7 @@ Background functions: `source/created` (extract → chunk → embed/index), `art
 
 ## Deployment notes
 
-- **Frontend (Vercel)**: set Vercel Root Directory to `client/`. `client/vercel.json` contains the framework config. Set `NEXT_PUBLIC_API_URL=https://closecopy-fggd.onrender.com` and `NEXT_PUBLIC_SITE_URL=https://closecopy.abhijeetrao.tech`.
+- **Frontend (Vercel)**: set Vercel Root Directory to `client/`. `client/vercel.json` contains the framework config. Set `NEXT_API_URL=https://closecopy-fggd.onrender.com` and `NEXT_SITE_URL=https://closecopy.abhijeetrao.tech`. These are exposed to browser code through `env` in `client/next.config.ts`.
 - **Backend (Render)**: this repo's `render.yaml` deploys `server/` as `closecopy-api`. The deployed API origin is `https://closecopy-fggd.onrender.com`. Set `BETTER_AUTH_URL=https://closecopy-fggd.onrender.com` and `CLIENT_URL=https://closecopy.abhijeetrao.tech`. Provide a direct Neon `DATABASE_URL`.
 - **Inngest**: for cloud jobs, register `https://closecopy-fggd.onrender.com/api/inngest` and set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`. For local processing, Inngest must be able to reach the API.
 - **Google OAuth**: add `https://closecopy-fggd.onrender.com/api/auth/callback/google` as an authorized redirect URI.

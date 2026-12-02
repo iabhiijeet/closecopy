@@ -12,7 +12,7 @@ npm run dev
 
 Visit http://localhost:3000. Geist and Newsreader are loaded through `next/font`. Node 20.9+ is required by the existing Next.js version.
 
-For account and workspace pages, start the backend on `http://localhost:8080` and set `NEXT_PUBLIC_API_URL` in `client/.env.local` if it runs elsewhere. `client/.env.example` shows the default. The backend must allow the frontend origin through `CLIENT_URL`. Email/password and Google sign-in use the backend's Better Auth cookie session. Google sign-in also needs the Google credentials configured in `server/.env`.
+For account and workspace pages, start the backend on `http://localhost:8080` and set `NEXT_API_URL` in `client/.env.local` if it runs elsewhere. `client/.env.example` shows the default. The backend must allow the frontend origin through `CLIENT_URL`. Email/password and Google sign-in use the backend's Better Auth cookie session. Google sign-in also needs the Google credentials configured in `server/.env`.
 
 `/login` and `/register` provide account access. `/workspaces` is a searchable library with a creation dialog. `/workspaces/[workspaceId]` has Sources, Chat, and Studio panels: users can add text, website, YouTube and PDF sources, switch conversations, ask cited questions, generate artifacts, and open them in readable views. Server data is cached in TanStack Query; the active mobile workspace panel uses Zustand. The homepage playground remains a separate visual demo.
 

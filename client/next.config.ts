@@ -9,6 +9,17 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig: NextConfig = {
   outputFileTracingRoot: projectRoot,
   turbopack: { root: projectRoot },
+  // Next.js only inlines NEXT_PUBLIC_* variables into browser bundles
+  // automatically. These values are intentionally named without the PUBLIC
+  // segment, so expose them explicitly for client components.
+  env: {
+    ...(process.env.NEXT_API_URL
+      ? { NEXT_API_URL: process.env.NEXT_API_URL }
+      : {}),
+    ...(process.env.NEXT_RAZORPAY_KEY_ID
+      ? { NEXT_RAZORPAY_KEY_ID: process.env.NEXT_RAZORPAY_KEY_ID }
+      : {}),
+  },
 };
 
 export default nextConfig;

@@ -190,6 +190,7 @@ All `/api/workspaces/*` and `/api/memories/*` routes require a Better Auth sessi
 | --- | --- | --- |
 | `/` | GET | API status JSON |
 | `/health` | GET | Health check |
+| `/api/keepalive` | GET | Lightweight no-DB ping for uptime schedulers |
 | `/api/auth/*` | ALL | Better Auth handlers (email/password, Google, sessions) |
 | `/api/create-order` | POST | Create a Razorpay order for a Plus/Pro plan |
 | `/api/verify-payment` | POST | Verify the Razorpay signature and activate the plan |
@@ -221,6 +222,7 @@ Background functions: `source/created` (extract → chunk → embed/index), `art
 - **Inngest**: for cloud jobs, register `https://closecopy-fggd.onrender.com/api/inngest` and set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`. For local processing, Inngest must be able to reach the API.
 - **Google OAuth**: add `https://closecopy-fggd.onrender.com/api/auth/callback/google` as an authorized redirect URI.
 - **CORS/auth**: set `CLIENT_URL=https://closecopy.abhijeetrao.tech` and `BETTER_AUTH_URL=https://closecopy-fggd.onrender.com`; keep credentials enabled. `CLIENT_URL` is the frontend origin, not the API URL.
+- **Keeping the free Render API awake**: Render spins free web services down after ~15 minutes without traffic. `.github/workflows/keepalive.yml` calls `GET /api/keepalive` every 10 minutes on the default branch to prevent that. The endpoint intentionally does not touch the database so it does not consume Neon compute hours. GitHub's scheduler can be delayed and is disabled after 60 days of repository inactivity in public repos; for a stricter guarantee, point an uptime service (UptimeRobot, cron-job.org) at the same URL. A route alone cannot keep itself alive — the schedule must come from outside the server.
 
 ## Troubleshooting
 

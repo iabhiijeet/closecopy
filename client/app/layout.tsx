@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Newsreader } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { brandLogo } from "@/lib/brand";
 import Providers from "@/components/landing/Providers";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({
     >
       <body className="antialiased">
         <Providers>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );

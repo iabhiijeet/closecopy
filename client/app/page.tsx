@@ -22,6 +22,7 @@ export default function Home() {
       >
         Skip to content
       </a>
+      <Analytics/>
       <Navbar />
       <main id="main" className="relative z-1">
         <Hero />

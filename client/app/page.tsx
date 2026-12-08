@@ -12,6 +12,7 @@ import Pricing from "@/components/sections/Pricing";
 import FAQ from "@/components/sections/FAQ";
 import CTA from "@/components/sections/CTA";
 import Footer from "@/components/sections/Footer";
+import { Analytics } from "@vercel/analytics/next"
 export default function Home() {
   return (
     <>

@@ -1,9 +1,8 @@
-// All product marks and browser icons use the same supplied asset.
+// Supplied closecopy mark, prepared with a transparent background for browser
+// icons, social previews, and the on-page logo.
 export const brandLogo = {
-  src: "/logo.png",
-  width: 1254,
-  height: 1254,
-  // Frame the mark inside the source image's generous black canvas.
-  // This only controls presentation; public/logo.png stays unchanged.
-  crop: { left: 270, top: 235, size: 720 },
+  src: "/closecopy-logo-mark.png",
+  width: 512,
+  height: 512,
+  crop: { left: 0, top: 0, size: 512 },
 } as const;

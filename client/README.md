@@ -98,4 +98,4 @@ Replace GenerateDialog’s timer with a generation job: submit selected source I
 
 ## Brand logo
 
-`components/landing/Logo.tsx` renders the homepage mark with the active emerald and gold tokens. The supplied `public/logo.png` remains in place for browser icons and social previews through `lib/brand.ts`.
+`components/landing/Logo.tsx` renders the supplied closecopy mark (`public/closecopy-logo-mark.png`, prepared with a transparent background from `public/closecopy-logo.jpeg`) with no background of its own, so it sits directly on the page in both themes. `lib/brand.ts` points browser icons and social previews at the same mark. The animated brand loop above the hero heading uses the transparent `public/closecopy-animated.webm`; Safari drops VP9 alpha, so `components/landing/AnimatedLogo.tsx` probes alpha support at runtime and falls back to the transparent animated `public/closecopy-animated.webp` (or the static mark when reduced motion is requested).

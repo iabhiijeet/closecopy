@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar";
 import MagneticButton from "@/components/landing/MagneticButton";
 import HeroWorkspace from "@/components/landing/HeroWorkspace";
+import AnimatedLogo from "@/components/landing/AnimatedLogo";
 import GradientText from "@/components/landing/GradientText";
 export default function Hero() {
   const reduce = useReducedMotion();
@@ -39,6 +40,14 @@ export default function Hero() {
         <div className="absolute left-1/2 top-25 h-110 w-px bg-linear-to-b from-primary/20 to-transparent -rotate-35" />
       </div>
       <div className="container-page text-center relative">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.02, duration: 0.35 }}
+          className="mx-auto mb-5 w-fit"
+        >
+          <AnimatedLogo />
+        </motion.div>
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

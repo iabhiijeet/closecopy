@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { brandLogo } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 export default function Logo({
   className,
@@ -16,35 +18,13 @@ export default function Logo({
       )}
     >
       <span className={cn("logo-mark", markClassName)}>
-        <svg
-          viewBox="0 0 32 32"
-          fill="none"
-          aria-hidden="true"
-          className="size-full"
-        >
-          <rect
-            x="7"
-            y="4"
-            width="20"
-            height="23"
-            rx="5"
-            fill="var(--accent-end)"
-          />
-          <rect
-            x="4"
-            y="7"
-            width="20"
-            height="23"
-            rx="5"
-            fill="var(--primary)"
-          />
-          <path
-            d="M9 14h10M9 18h8M9 22h6"
-            stroke="var(--primary-foreground)"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-          />
-        </svg>
+        <Image
+          src={brandLogo.src}
+          alt=""
+          fill
+          sizes="(max-width: 768px) 32px, 64px"
+          className="object-contain"
+        />
       </span>
       {!markOnly && (
         <span>

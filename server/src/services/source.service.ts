@@ -5,6 +5,7 @@ import {
     uploadPdfToCloudinary,
 } from "../lib/cloudinary.js";
 import { scrapeWebsite } from "../lib/firecrawl.js";
+import { requireJobService } from "../lib/job-service.js";
 import { extractPdfFromBuffer } from "../lib/pdf.js";
 import { enqueueSourceProcessing } from "../lib/source-event.js";
 import { fetchYoutubeTranscript } from "../lib/youtube.js";
@@ -64,6 +65,10 @@ async function cleanupSourceAssets(source: SourceRecord) {
 async function createAndProcessSource(
     data: Parameters<typeof createSourceRecord>[0],
 ) {
+    // Fail before persisting when the background worker is unreachable,
+    // otherwise every upload leaves a FAILED source the user has to retry.
+    await requireJobService();
+
     const source = await createSourceRecord(data);
 
     try {
@@ -193,6 +198,9 @@ export async function reprocessSourcesForWorkspace(
 ) {
     await assertWorkspaceAccess(workspaceId, userId);
 
+    // Clear the index only after confirming the worker can accept the retry.
+    await requireJobService();
+
     const allSources = await findSourcesByWorkspaceId(workspaceId);
     const requestedIds = sourceIds ? [...new Set(sourceIds)] : [];
     const selected = requestedIds.length
@@ -240,6 +248,9 @@ export async function importWebsiteSource(
 ) {
     await getWorkspaceByIdForUser(workspaceId, userId);
 
+    // Check before scraping so an offline worker cannot waste a crawl.
+    await requireJobService();
+
     const scraped = await scrapeWebsite(input.url);
 
     return createAndProcessSource({
@@ -262,6 +273,10 @@ export async function uploadPdfSource(
     title?: string,
 ) {
     await getWorkspaceByIdForUser(workspaceId, userId);
+
+    // Check before uploading so a failed request does not leave an orphaned
+    // Cloudinary asset with no source record pointing at it.
+    await requireJobService();
 
     const upload = await uploadPdfToCloudinary(
         file.buffer,
@@ -306,6 +321,9 @@ export async function importYoutubeSource(
     input: ImportYoutubeInput,
 ) {
     await getWorkspaceByIdForUser(workspaceId, userId);
+
+    // Check before fetching so an offline worker cannot waste a transcript request.
+    await requireJobService();
 
     const transcript = await fetchYoutubeTranscript(input.url);
 

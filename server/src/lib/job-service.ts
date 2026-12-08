@@ -3,6 +3,9 @@ import { AppError } from "../types/app-error.js";
 const UNAVAILABLE_MESSAGE =
     "Source and artifact processing is temporarily unavailable. Please try again shortly.";
 
+const LOCAL_UNAVAILABLE_MESSAGE =
+    'Background processing is offline. Start the Inngest dev server with "npm run dev:jobs" in the server folder, then try again.';
+
 /** True when the app is configured to talk to a local Inngest dev server. */
 export function isLocalJobService() {
     const flag = process.env.INNGEST_DEV?.trim().toLowerCase();
@@ -42,6 +45,6 @@ export async function requireJobService() {
         console.error(
             `[inngest] Local dev server is not reachable at ${baseUrl}. Start it with "npm run dev:jobs" or unset INNGEST_DEV to use Inngest Cloud.`,
         );
-        throw new AppError(503, UNAVAILABLE_MESSAGE);
+        throw new AppError(503, LOCAL_UNAVAILABLE_MESSAGE);
     }
 }

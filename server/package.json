@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "dev:jobs": "npx --yes --ignore-scripts=false inngest-cli@latest dev --no-discovery -u http://localhost:8080/api/inngest",
+    "dev:jobs": "inngest dev --no-discovery -u http://localhost:8080/api/inngest",
     "prisma:generate": "prisma generate",
     "build": "prisma generate && tsc",
     "typecheck": "tsc --noEmit",
@@ -45,6 +45,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.0",
     "@types/pg": "^8.23.1",
+    "inngest-cli": "^1.53.0",
     "prisma": "^7.10.0",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2"

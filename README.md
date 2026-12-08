@@ -135,7 +135,7 @@ Detailed frontend notes are in [`client/README.md`](client/README.md).
      INNGEST_DEV=1
      INNGEST_BASE_URL=http://127.0.0.1:8288
      ```
-   - **Or Inngest CLI:** `npm run dev:jobs` with `INNGEST_DEV=1`.
+   - **Or Inngest CLI:** `npm install` in `server/` once to download the CLI binary, then `npm run dev:jobs` with `INNGEST_DEV=1`. The first install downloads a ~100 MB platform binary; `server/.npmrc` allows the required install script on npm versions that block install scripts by default.
    - **Or Inngest Cloud:** set `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, and make `/api/inngest` publicly reachable for callbacks.
 
 5. **Apply database schema**
@@ -227,7 +227,7 @@ Background functions: `source/created` (extract → chunk → embed/index), `art
 ## Troubleshooting
 
 - **`tsx: command not found` / Prisma client missing**: run `npm install` in `server/`, then `npm run prisma:generate`.
-- **Sources stuck `PENDING`**: Inngest is not processing. For localhost use Docker/CLI Inngest with `INNGEST_DEV=1`; for cloud, ensure `/api/inngest` is publicly reachable and keys are valid.
+- **Sources stuck `PENDING`, source upload returns `503`, or a new source appears `FAILED`**: Inngest is not processing. For localhost use Docker/CLI Inngest with `INNGEST_DEV=1` and keep `npm run dev:jobs` running in its own terminal; for cloud, ensure `/api/inngest` is publicly reachable and keys are valid. Chat cannot cite a source until its status is `READY`.
 - **PDF upload fails with Cloudinary error**: verify `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 - **Neon DB errors with pooler**: use direct/unpooled connection string.
 - **401 on API routes**: expected without Better Auth session; sign in via client.

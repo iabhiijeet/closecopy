@@ -18,8 +18,18 @@ export const CHUNK_OVERLAP = 100;
 /** Number of Pinecone chunks to retrieve per chat query. */
 export const RAG_TOP_K = 6;
 
-/** Minimum cosine similarity score for a retrieved chunk to be included in context. */
-export const RAG_MIN_SCORE = 0.35;
+/**
+ * Minimum cosine similarity score for a retrieved chunk to be included in context.
+ *
+ * Kept at 0 because generic questions ("summarize my source", "what is this
+ * about?") score much lower against chunk text than a question that repeats
+ * the source's wording. A high cutoff made those questions look like the
+ * workspace had no indexed sources at all. Pinecone already returns the top-K
+ * nearest chunks, and the system prompt tells the model to ignore context that
+ * is not relevant, so filtering by an absolute score is not worth the false
+ * negatives.
+ */
+export const RAG_MIN_SCORE = 0;
 
 /** Enqueue a conversation summary job every N persisted messages. */
 export const CONVERSATION_SUMMARY_INTERVAL = 8;

@@ -120,8 +120,11 @@ export function buildChatSystemPrompt(input: {
         .join("\n\n");
 
     sections.push(
+        "The retrieved context below is the user's uploaded source material, and you do have access to it.",
+        "Use it whenever the question is about their sources, including generic requests like \"summarize my source\" or \"what is this about?\".",
+        "If the user asks whether you can read their source, confirm that you can and summarize or quote the retrieved content instead of saying you cannot access it.",
         "Use ONLY the retrieved context below when making factual claims about their materials.",
-        "If the context is insufficient, say so clearly.",
+        "If the context is insufficient, say what the sources do and do not cover instead of claiming you cannot access them.",
         "Cite sources inline using [1], [2], etc. matching the numbered context blocks.",
         "Keep answers concise, accurate, and educational.",
         "",
